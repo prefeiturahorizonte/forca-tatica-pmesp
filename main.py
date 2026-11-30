@@ -1,40 +1,25 @@
 
+import os
+import threading
+from flask import Flask
 import discord
 from discord.ext import commands
-import os
+
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "FORÇA TÁTICA PMESP - BOT ONLINE", 200
 
 intents = discord.Intents.default()
-
-bot = commands.Bot(
-    command_prefix="!",
-    intents=intents
-)
+bot = commands.Bot(command_prefix="!", intents=intents)
 
 class Formulario(discord.ui.Modal, title="Recrutamento PMESP"):
-    nick = discord.ui.TextInput(
-        label="Nick no jogo",
-        placeholder="Digite seu nick"
-    )
-
-    rg = discord.ui.TextInput(
-        label="RG do jogo",
-        placeholder="Digite seu RG"
-    )
-
-    genero = discord.ui.TextInput(
-        label="Gênero",
-        placeholder="Masculino ou feminino"
-    )
-
-    idade = discord.ui.TextInput(
-        label="Idade",
-        placeholder="Digite sua idade"
-    )
-
-    level = discord.ui.TextInput(
-        label="Level",
-        placeholder="Digite seu level"
-    )
+    nick = discord.ui.TextInput(label="Nick no jogo")
+    rg = discord.ui.TextInput(label="RG do jogo")
+    genero = discord.ui.TextInput(label="Gênero")
+    idade = discord.ui.TextInput(label="Idade")
+    level = discord.ui.TextInput(label="Level")
 
     async def on_submit(self, interaction):
         embed = discord.Embed(
@@ -42,14 +27,17 @@ class Formulario(discord.ui.Modal, title="Recrutamento PMESP"):
             color=discord.Color.dark_blue()
         )
 
-        embed.add_field(name="Nick", value=self.nick.value)
-        embed.add_field(name="RG", value=self.rg.value)
-        embed.add_field(name="Gênero", value=self.genero.value)
-        embed.add_field(name="Idade", value=self.idade.value)
-        embed.add_field(name="Level", value=self.level.value)
+        for nome, resposta in [
+            ("Nick", self.nick.value),
+            ("RG", self.rg.value),
+            ("Gênero", self.genero.value),
+            ("Idade", self.idade.value),
+            ("Level", self.level.value)
+        ]:
+            embed.add_field(name=nome, value=resposta)
 
         await interaction.response.send_message(
-            "Sua primeira etapa foi registrada!",
+            "Sua inscrição foi recebida!",
             ephemeral=True
         )
 
@@ -79,25 +67,22 @@ async def on_ready():
 async def recrutamento(interaction):
     embed = discord.Embed(
         title="🚔 FORÇA TÁTICA PMESP",
-        description=(
-            "**CENTRAL DE RECRUTAMENTO**\n\n"
-            "Deseja ingressar na Força Tática?\n"
-            "Clique abaixo e inicie sua candidatura."
-        ),
+        description="Clique abaixo para iniciar sua candidatura.",
         color=discord.Color.dark_blue()
     )
-
-    embed.set_footer(text="FORÇA TÁTICA • PMESP")
 
     await interaction.response.send_message(
         embed=embed,
         view=Painel()
     )
 
-token = os.getenv("DISCORD_TOKEN")
-
-if token:
+def iniciar_bot():
+    token = os.getenv("DISCORD_TOKEN")
+    if not token:
+        raise RuntimeError("DISCORD_TOKEN não configurado")
     bot.run(token)
-else:
-    print("Configure o DISCORD_TOKEN para iniciar o bot.")
 
+threading.Thread(target=iniciar_bot, daemon=True).start()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
