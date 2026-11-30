@@ -1,4 +1,3 @@
-
 import os
 import threading
 from flask import Flask
@@ -14,6 +13,8 @@ def home():
 intents = discord.Intents.default()
 bot = commands.Bot(command_prefix="!", intents=intents)
 
+CANAL_RECRUTAMENTO = 1576226684846477334
+
 class Formulario(discord.ui.Modal, title="Recrutamento PMESP"):
     nick = discord.ui.TextInput(label="Nick no jogo")
     rg = discord.ui.TextInput(label="RG do jogo")
@@ -26,7 +27,6 @@ class Formulario(discord.ui.Modal, title="Recrutamento PMESP"):
             title="🚔 NOVA CANDIDATURA",
             color=discord.Color.dark_blue()
         )
-
         for nome, resposta in [
             ("Nick", self.nick.value),
             ("RG", self.rg.value),
@@ -34,7 +34,45 @@ class Formulario(discord.ui.Modal, title="Recrutamento PMESP"):
             ("Idade", self.idade.value),
             ("Level", self.level.value)
         ]:
-            embed.add_field(name=nome, value=resposta)
+            embed.add_field(name=nome, value=resposta, inline=False)
+
+        canal = interaction.client.get_channel(CANAL_RECRUTAMENTO)
+        if canal is None:
+            try:
+                canal = await interaction.client.fetch_channel(CANAL_RECRUTAMENTO)
+            except discord.NotFound:
+                await interaction.response.send_message(
+                    "Erro: canal de recrutamento não encontrado.",
+                    ephemeral=True
+                )
+                return
+            except discord.Forbidden:
+                await interaction.response.send_message(
+                    "Erro: permissão insuficiente para enviar ao canal.",
+                    ephemeral=True
+                )
+                return
+            except discord.HTTPException:
+                await interaction.response.send_message(
+                    "Erro ao enviar inscrição. Tente novamente.",
+                    ephemeral=True
+                )
+                return
+
+        try:
+            await canal.send(embed=embed)
+        except discord.Forbidden:
+            await interaction.response.send_message(
+                "Erro: permissão insuficiente para enviar ao canal.",
+                ephemeral=True
+            )
+            return
+        except discord.HTTPException:
+            await interaction.response.send_message(
+                "Erro ao enviar inscrição. Tente novamente.",
+                ephemeral=True
+            )
+            return
 
         await interaction.response.send_message(
             "Sua inscrição foi recebida!",
@@ -70,7 +108,6 @@ async def recrutamento(interaction):
         description="Clique abaixo para iniciar sua candidatura.",
         color=discord.Color.dark_blue()
     )
-
     await interaction.response.send_message(
         embed=embed,
         view=Painel()
